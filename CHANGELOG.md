@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.1 - 2026-11-29
+
+### Fixes
+
+- Require @internetdata/internetdata 3.1.0: a capped lookup's error is a CappedAnswerError ([`3ce7257`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/3ce7257d857a2c941c57fb750dfbe88119558edf))
+
 ## 2.0.0 - 2026-11-29
 
 ### Breaking changes
