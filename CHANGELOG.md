@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 1.1.3 - 2026-11-29
+
+### Features
+
+- Require @internetdata/internetdata 2.21.0: a lookup answer without company or abuse is read, each reading empty ([`4759672`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/4759672451c8e0572e8a673955c27e3144219837))
+
 ## 1.1.2 - 2026-11-28
 
 ### Features
