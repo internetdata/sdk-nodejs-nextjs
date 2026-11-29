@@ -167,6 +167,43 @@ test('a condition on company over an answer without one never blocks and is repo
     assert.equal(warnings.length, 1, 'a company the answer carries is no plan gap');
 });
 
+// A capped answer is a failed lookup: nothing forwarded but the error, the request let through, one error-level
+// log naming quota_exceeded however many requests fail open, and a refusal under failClosed.
+test('a capped answer fails open with nothing attached, refuses under failClosed, and logs once', async () => {
+    const capped = data.middleware.capped;
+    const logs = [];
+    const open = createProxy({
+        client: stubClient(capped.body).client, ipSelector: fixedIp, blockCondition: { isVpn: true },
+        onError: (m) => logs.push(m),
+    });
+    for (let i = 0; i < 3; i++) {
+        const response = await open(request());
+        assert.equal(response.status, 200);
+        const forwarded = readLookup(overriddenHeaders(response));
+        assert.equal(forwarded.result, undefined, 'the basics are not forwarded');
+        assert.equal(forwarded.error, 'quota_exceeded');
+        assert.equal(forwarded.blocked, false);
+    }
+    assert.equal(logs.length, 1, 'one log however many requests fail open');
+    assert.match(logs[0], /quota_exceeded/);
+
+    const closed = createProxy({
+        client: stubClient(capped.body).client, ipSelector: fixedIp, blockCondition: { isVpn: true },
+        failClosed: true, onError: () => {},
+    });
+    const refused = await closed(request());
+    assert.equal(refused.status, 403);
+    assert.deepEqual(await refused.json(), { error: 'access denied' });
+});
+
+test('a capped answer is logged through console.error unless onError says otherwise', async (t) => {
+    const logged = t.mock.method(console, 'error', () => {});
+    const proxy = createProxy({ client: stubClient(data.middleware.capped.body).client, ipSelector: fixedIp });
+    assert.equal((await proxy(request())).status, 200);
+    assert.equal(logged.mock.callCount(), 1);
+    assert.match(String(logged.mock.calls[0].arguments[0]), /quota_exceeded/);
+});
+
 test('onBlocked replaces the refusal entirely', async () => {
     const { client: client } = stubClient();
     const proxy = createProxy({
