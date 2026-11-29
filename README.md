@@ -15,7 +15,7 @@ npm install internetdata-next
 
 Requires Node.js 22 or newer and Next.js 15 or newer. The proxy runs on the Node.js runtime and, on Next 15, on the Edge runtime too.
 
-Without an API key a lookup is on Unlimited, the free plan: the country, the network and the company behind the address, Tor, relay and anycast, with no daily or monthly cap. Every lookup your app makes comes from your server's address, though, so a busy site will see bursts refused. A paid plan answers every field, VPN, the proxy flags, hosting, CDN, bots, carriers, satellites, the service flags and the city among them; create a key in the [console](https://app.internetdata.io). A free account tries every field.
+Without an API key a lookup answers the basics: the country and the network behind the address, Tor, relay and anycast. The address's company and its abuse contact come with a free key's full answers or a paid plan, so the basics leave them out. Every lookup your app makes comes from your server's address, though, and a source address's lookups without a key are limited each UTC day, so a busy site will see them refused; a free key answers past that. A paid plan answers every field, VPN, the proxy flags, hosting, CDN, bots, carriers, satellites, the service flags, the company and the city among them; create a key in the [console](https://app.internetdata.io). A free key answers every field on its organization's first lookups each UTC day, then the basics.
 
 Next 16 renamed the file convention from `middleware.ts` to `proxy.ts`, and the export from `middleware` to `proxy`. Both work on 16, where `middleware.ts` logs a deprecation, so use whichever your version supports.
 
@@ -80,7 +80,7 @@ export const proxy = createProxy({
 });
 ```
 
-A condition is written in the shape of a result, and only the members you name are considered, so it can refuse on anything in the answer. The country works on every plan, and so do `isTor`, `isRelay` and `isAnycast`; the others here need a paid plan or the trial:
+A condition is written in the shape of a result, and only the members you name are considered, so it can refuse on anything in the answer. The country works on every plan, and so do `isTor`, `isRelay` and `isAnycast`; the others here need a paid plan or a free key's full answers:
 
 ```ts
 blockCondition: { asn: { type: 'hosting' } }                          // the network's type
@@ -112,7 +112,7 @@ export const proxy = createProxy({
 });
 ```
 
-A client claiming to be a crawler from an address its operator does not vouch for reads `spoofed`, so `blockCondition: { userAgent: { verdict: 'spoofed' } }` refuses a forged crawler. Any other agent, or none, is not sent, since its verdict could only be `not_bot`. One address is looked up with at most four crawler agents an hour: past those its lookup sends none, and a request passes as a crawler only where the answer's `bot.verified` is true. It is off by default, and then no agent is sent and the cache keeps one answer per address rather than one per address and agent. A verdict needs a paid plan or the trial: a served answer without one is reported once under `onMissingField`.
+A client claiming to be a crawler from an address its operator does not vouch for reads `spoofed`, so `blockCondition: { userAgent: { verdict: 'spoofed' } }` refuses a forged crawler. Any other agent, or none, is not sent, since its verdict could only be `not_bot`. One address is looked up with at most four crawler agents an hour: past those its lookup sends none, and a request passes as a crawler only where the answer's `bot.verified` is true. It is off by default, and then no agent is sent and the cache keeps one answer per address rather than one per address and agent. A verdict needs a paid plan or a free key's full answers: a served answer without one is reported once under `onMissingField`.
 
 ## Doing other work in the same proxy
 
@@ -188,13 +188,13 @@ Beyond a few million distinct visitors a day, stop calling the API per request: 
 
 ## Absent is not false
 
-Unlimited, with a key or without one, leaves out `isVpn`, `isHosting`, `isCdn`, the four proxy flags, `isBot`, `isCarrier`, `isSatellite` and the five service flags, the detail behind them, `user_agent`, and the paid members inside `location`, `asn`, `company` and `abuse`, such as `location.city`. A field your plan does not include is absent, which means "not in your plan" rather than "checked, and no". The forwarded answer keeps its wire names:
+The basics, what a lookup answers without a key, leave out `isVpn`, `isHosting`, `isCdn`, the four proxy flags, `isBot`, `isCarrier`, `isSatellite` and the five service flags, the detail behind them, `user_agent`, `company` and `abuse`, and the paid members inside `location` and `asn`, such as `location.city`; a free key's answers past its organization's full answers for the UTC day are the basics too. A field your plan does not include is absent, which means "not in your plan" rather than "checked, and no". The forwarded answer keeps its wire names, so it carries `company` and `abuse` only when the API sent them:
 
 ```ts
 lookup.result?.is_vpn ?? false   // when you only want the flag
 ```
 
-A `blockCondition` naming a member your plan does not serve, `location.city` on Unlimited included, can never match, so the proxy warns once instead of failing silently. Set `onMissingField: 'throw'` to make it an error.
+A `blockCondition` naming a member your plan does not serve, `location.city` or a member of `company` included, can never match, so the proxy warns once instead of failing silently. Set `onMissingField: 'throw'` to make it an error.
 
 ## Other Libraries
 
