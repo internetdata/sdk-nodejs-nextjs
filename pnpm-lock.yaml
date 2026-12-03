@@ -167,8 +167,8 @@ importers:
   .:
     dependencies:
       '@internetdata/internetdata':
-        specifier: ^3.1.0
-        version: 3.1.0
+        specifier: ^3.2.0
+        version: 3.2.0
     devDependencies:
       '@mslmio/eslint-config':
         specifier: ^2.6.2
@@ -412,8 +412,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@internetdata/internetdata@3.1.0':
-    resolution: {integrity: sha512-JDU7OUNrN7eBahLMnRxzjbjUuwN7y/YY0yXrU5FczwtDAiYQCJWL/wKIedwHvj38js1fDbdt0/3BdBW2KpM7Lg==}
+  '@internetdata/internetdata@3.2.0':
+    resolution: {integrity: sha512-x93NGDZolz4irfMr7VZeF4o/fEa+6bqFN/qr/j3oK3+YwOpWvsOlr+MbXwMaVs7qYQyY+pwfozwed6XlHTePdQ==}
     engines: {node: '>=22'}
 
   '@isaacs/nonrecursive-glob-match@1.1.0':
@@ -1122,7 +1122,7 @@ snapshots:
   '@img/sharp-win32-x64@0.35.5':
     optional: true
 
-  '@internetdata/internetdata@3.1.0':
+  '@internetdata/internetdata@3.2.0':
     dependencies:
       lru-cache: 11.5.3
       p-limit: 6.2.0
