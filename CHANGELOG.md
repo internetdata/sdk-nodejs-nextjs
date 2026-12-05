@@ -2,6 +2,16 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.3 - 2026-12-05
+
+### Features
+
+- Require @internetdata/internetdata 3.3.0: isIspproxy and ispproxy ([`7b4a056`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/7b4a056c5d0e2aba8686dbd62804f3e7096bfa06))
+
+### Fixes
+
+- Docs: a free key answers the basics on its quota ([`bb15df8`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/bb15df86972c66a376856ce97b81daaeb5b7f15f))
+
 ## 2.0.2 - 2026-12-03
 
 ### Features
