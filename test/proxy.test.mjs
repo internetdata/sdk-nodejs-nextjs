@@ -287,6 +287,26 @@ test('a failing lookup lets the visitor through', async () => {
     assert.equal(readLookup(overriddenHeaders(response)).error, 'server_error');
 });
 
+// A repeated header is one list (RFC 9110 section 5.3): the platform hands over two X-Forwarded-For lines, a
+// Headers object reads them as one joined value, and depth 1 counts hops over both, so the proxy's own line is the
+// one it reads, never the visitor's first. Both addresses are public: a bogon is answered locally, and the test
+// would pass without the selector ever mattering.
+test('a repeated X-Forwarded-For is one list, so depth 1 reads the last line', async () => {
+    const twoLines = () => {
+        const headers = new Headers();
+        headers.append('X-Forwarded-For', '6.6.6.6');
+        headers.append('X-Forwarded-For', '8.8.4.4');
+        return request(headers);
+    };
+    assert.equal(twoLines().headers.get('x-forwarded-for'), '6.6.6.6, 8.8.4.4');
+    for (const [selector, want] of [[xffIpSelector({ depth: 1 }), '8.8.4.4'], [xffIpSelector(), '6.6.6.6']]) {
+        const { client: client, asked: asked } = stubClient();
+        const proxy = createProxy({ client: client, ipSelector: selector });
+        assert.equal((await proxy(twoLines())).status, 200);
+        assert.deepEqual(asked, [want]);
+    }
+});
+
 test('selectors read what they say they read', () => {
     const chained = request({ 'x-forwarded-for': `${PUBLIC_IP}, 70.41.3.18, 150.172.238.178` });
     assert.equal(defaultIpSelector(chained), PUBLIC_IP);

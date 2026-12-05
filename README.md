@@ -88,6 +88,7 @@ blockCondition: [{ isAnycast: true }, { isSatellite: true }]          // anycast
 blockCondition: { isBot: true }                                       // crawlers, monitors and scanners
 blockCondition: [{ isHosting: true }, { isCdn: true }]                // traffic from servers, not people
 blockCondition: [{ isVpn: true }, { isTor: true }, { isResproxy: true }]  // anonymity: a list is OR
+blockCondition: { isIspproxy: true }                                  // an ISP proxy, apart from a datacenter proxy
 blockCondition: { isVpn: true, vpn: { provider: 'nordvpn' } }         // one provider
 blockCondition: { resproxy: { hits: { gte: 5 } } }                    // a numeric threshold
 ```
@@ -199,7 +200,7 @@ Beyond a few million distinct visitors a day, stop calling the API per request: 
 
 ## Absent is not false
 
-The basics, what a free key answers, leave out `isVpn`, `isHosting`, `isCdn`, the four proxy flags, `isBot`, `isCarrier`, `isSatellite` and the five service flags, the detail behind them, `user_agent`, `company` and `abuse`, and the paid members inside `location` and `asn`, such as `location.city`. A field the answer leaves out is absent, which means "not in this answer" rather than "checked, and no", `company`, `abuse` and the flags included. The forwarded answer keeps its wire names, so it carries a member only when the API sent it:
+The basics, what a free key answers, leave out `isVpn`, `isHosting`, `isCdn`, the five proxy flags, `isBot`, `isCarrier`, `isSatellite` and the five service flags, the detail behind them, `user_agent`, `company` and `abuse`, and the paid members inside `location` and `asn`, such as `location.city`. A field the answer leaves out is absent, which means "not in this answer" rather than "checked, and no", `company`, `abuse` and the flags included. The forwarded answer keeps its wire names, so it carries a member only when the API sent it:
 
 ```ts
 lookup.result?.is_vpn ?? false   // when you only want the flag
