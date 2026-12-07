@@ -171,7 +171,7 @@ Turn it off with `forward: false` if you only ever block and never read the answ
 
 The request is let through, and the reason is on `lookup.error`. Our outage should not become yours, so a network failure, a rate limit or a rejected key all fail open. Pass `failClosed: true` to block instead.
 
-A key whose organization has spent its quota is refused with a `429`, which the client library raises as `quota_exceeded`, so the proxy treats it as a failed lookup: the request goes through with no `result` and `error` `quota_exceeded`, and `failClosed: true` refuses it. An answer whose `capReached` is true (none is today) fails the same way, with its basics on a guard's `lookup.error.result` and an error-level log naming `quota_exceeded` on `console.error` (or the `onError` you pass) once a minute at most:
+A key whose organization has spent its quota is refused with a `429`, which the client library raises as `quota_exceeded`, so the proxy treats it as a failed lookup: the request goes through with no `result` and `error` `quota_exceeded`, and `failClosed: true` refuses it. A spent quota is logged at error level, naming `quota_exceeded`, on `console.error` (or the `onError` you pass) at most once a minute. An answer whose `capReached` is true (none is today) fails the same way, with its basics on a guard's `lookup.error.result`, and shares that log:
 
 ```ts
 const lookup = await guard(request);

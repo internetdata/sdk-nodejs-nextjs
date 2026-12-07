@@ -204,6 +204,40 @@ test('a capped answer is logged through console.error unless onError says otherw
     assert.match(String(logged.mock.calls[0].arguments[0]), /quota_exceeded/);
 });
 
+// A key past its quota is refused with a 429 quota_exceeded and no answer (the corpus's quotaSpent), a failed
+// lookup like the capped one: nothing forwarded but the error, the request let through, one error-level log
+// naming quota_exceeded however many requests fail open, and a refusal under failClosed.
+test('a spent quota fails open with nothing attached, refuses under failClosed, and logs once', async () => {
+    const q = data.middleware.quotaSpent;
+    const spent = () => new InternetData({
+        cache: false,
+        retries: 0,
+        fetch: async () => new Response(JSON.stringify(q.body), {
+            status: q.status, headers: { 'content-type': 'application/json', ...q.headers },
+        }),
+    });
+    const logs = [];
+    const open = createProxy({
+        client: spent(), ipSelector: fixedIp, blockCondition: { isVpn: true }, onError: (m) => logs.push(m),
+    });
+    for (let i = 0; i < 3; i++) {
+        const response = await open(request());
+        assert.equal(response.status === 200, q.expect.failOpen.passes);
+        const forwarded = readLookup(overriddenHeaders(response));
+        assert.equal(forwarded.result, undefined, 'no answer is forwarded');
+        assert.equal(forwarded.error, 'quota_exceeded');
+        assert.equal(forwarded.blocked, false);
+    }
+    assert.equal(logs.length, 1, 'one log however many requests fail open');
+    assert.match(logs[0], new RegExp(q.expect.log.names));
+
+    const closed = createProxy({
+        client: spent(), ipSelector: fixedIp, blockCondition: { isVpn: true }, failClosed: true,
+        onError: () => {},
+    });
+    assert.equal((await closed(request())).status === 200, q.expect.failClosed.passes);
+});
+
 test('onBlocked replaces the refusal entirely', async () => {
     const { client: client } = stubClient();
     const proxy = createProxy({
