@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.5 - 2026-12-08
+
+### Fixes
+
+- Require @internetdata/internetdata 3.4.1: allowBots sends the User-Agent of 36 more named crawlers ([`a97cdae`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/a97cdaee9513e78e8a4cae7e0767d48b895c61ba))
+
 ## 2.0.4 - 2026-12-07
 
 ### Features
