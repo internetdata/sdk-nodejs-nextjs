@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import { NextRequest } from 'next/server.js';
 import { InternetData } from '@internetdata/internetdata';
 
-import { createProxy } from '../dist/index.js';
+import { createProxy, readLookup } from '../dist/index.js';
 
 const data = JSON.parse(readFileSync(new URL('../testdata/testdata.json', import.meta.url), 'utf8'));
 
@@ -30,6 +30,18 @@ function toIdiom(condition) {
 
 function request() {
     return new NextRequest(new Request('https://example.test/'));
+}
+
+// The headers NextResponse.next() records for the server to replay onto the onward request.
+function overriddenHeaders(response) {
+    const overridden = {};
+    for (const [name, value] of response.headers) {
+        const match = name.match(/^x-middleware-request-(.+)$/);
+        if (match) {
+            overridden[match[1]] = value;
+        }
+    }
+    return { get: (name) => overridden[name.toLowerCase()] ?? null };
 }
 
 for (const c of data.middleware.conditions) {
@@ -52,6 +64,19 @@ for (const c of data.middleware.conditions) {
         const res = await proxy(request());
 
         assert.equal(res.status, c.expect.blocked ? 403 : 200, c.why);
+        if (!c.expect.blocked) {
+            // A 200 alone passes with the proxy removed: the answer it forwarded is the proof.
+            const forwarded = readLookup(overriddenHeaders(res));
+            assert.equal(forwarded?.ip, ip, c.why);
+            assert.equal(forwarded.blocked, false, c.why);
+            // A bogon never reached the API, so it forwards no served body to read the address from. A served
+            // answer is forwarded as served, with is_vpn where the API sent it and nowhere else.
+            if (c.bogon === undefined) {
+                assert.equal(forwarded.result?.ip, ip, c.why);
+                assert.equal('is_vpn' in forwarded.result, c.body.is_vpn !== undefined, c.why);
+                assert.equal(forwarded.result.is_vpn, c.body.is_vpn, c.why);
+            }
+        }
         const missing = c.expect.missing.map(idiomPath);
         const reported = warnings.filter((w) => w.includes('does not include'));
         assert.equal(reported.length, missing.length === 0 ? 0 : 1, c.why);
