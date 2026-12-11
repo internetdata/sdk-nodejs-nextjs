@@ -196,6 +196,8 @@ A serverless deployment gets less from the cache than a long-running one, becaus
 skip: (request) => request.nextUrl.pathname.startsWith('/api/health'),
 ```
 
+An option the proxy does not read, such as `blockConditon` or `block_condition`, does nothing, so it is reported through `onWarn` (`console.warn` by default) when the proxy is created, naming the option it may have meant.
+
 Beyond a few million distinct visitors a day, stop calling the API per request: look addresses up locally in [our databases](https://internetdata.io/databases) instead.
 
 ## Absent is not false

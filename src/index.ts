@@ -1,5 +1,5 @@
 import type { LookupResponse } from '@internetdata/internetdata';
-import { bindSelectors, createCore } from '@internetdata/internetdata/middleware';
+import { bindSelectors, createCore, warnUnknownOptions } from '@internetdata/internetdata/middleware';
 import type { IpSelector, Lookup, MiddlewareOptions } from '@internetdata/internetdata/middleware';
 
 import { NextResponse } from 'next/server.js';
@@ -78,6 +78,7 @@ export function createProxy(options: Options = {}) {
  * ```
  */
 export function createGuard(options: Options = {}) {
+    warnUnknownOptions(options, Object.keys(ADAPTER_OPTIONS));
     const core = createCore<NextRequest>(options, defaultIpSelector, selectors.userAgentSelector);
     const forwarding = options.forward !== false;
 
@@ -127,6 +128,12 @@ export function readLookup(source: Headers | { get(name: string): string | null 
         return undefined;
     }
 }
+
+// Typed over the interface, so `tsc` fails once Options gains a key this list lacks.
+const ADAPTER_OPTIONS: Record<Exclude<keyof Options, keyof MiddlewareOptions<NextRequest>>, true> = {
+    onBlocked: true,
+    forward: true,
+};
 
 const view = (request: NextRequest) => ({
     header: (name: string) => request.headers.get(name) ?? undefined,

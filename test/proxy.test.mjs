@@ -381,6 +381,45 @@ test('a condition that constrains nothing is refused at construction', () => {
     assert.throws(() => createGuard({ blockCondition: {} }), /constrains nothing/);
 });
 
+// A key it does not read did nothing: a misspelled `blockCondition` blocked nobody without a word.
+// createProxy builds its guard, so it warns once and not twice.
+test('a key the proxy does not read warns once at construction, naming the options', () => {
+    for (const build of [createProxy, createGuard]) {
+        const warned = [];
+        build({ blockConditon: { isVpn: true }, onWarn: (message) => warned.push(message) });
+        assert.deepEqual(warned, [
+            'internetdata: unknown option "blockConditon", which does nothing. The options are allowBots, '
+            + 'apiKey, baseUrl, blockCondition, cache, client, failClosed, forward, ipSelector, onBlocked, '
+            + 'onError, onMissingField, onWarn, retries, skip, timeoutMs.',
+        ], build.name);
+    }
+});
+
+test('every option it reads, onBlocked and forward included, warns nothing at construction', () => {
+    for (const build of [createProxy, createGuard]) {
+        const warned = [];
+        build({
+            client: stubClient().client,
+            apiKey: 'key',
+            baseUrl: 'https://example.test',
+            cache: false,
+            timeoutMs: 1000,
+            retries: 0,
+            ipSelector: fixedIp,
+            blockCondition: { isVpn: true },
+            failClosed: false,
+            allowBots: false,
+            onMissingField: 'warn',
+            skip: () => false,
+            onWarn: (message) => warned.push(message),
+            onError: () => {},
+            onBlocked: () => NextResponse.json({}, { status: 403 }),
+            forward: false,
+        });
+        assert.deepEqual(warned, [], build.name);
+    }
+});
+
 // Built exactly as the README builds it: an API key from the environment and nothing
 // else. Every other test passes a client, so none could see the proxy fail to start,
 // or send no key, the README's way.
