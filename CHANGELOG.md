@@ -2,6 +2,17 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.7 - 2026-12-15
+
+### Fixes
+
+- Require @internetdata/internetdata 3.5.1: an empty error message falls back to the API's rc ([`24aa7ce`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/24aa7ce60e933791f938efe0eee3444fba89105f))
+- README: a paid plan, at the volume you need, with no plan named ([`35dbe4e`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/35dbe4e186f5cab694bd5aedd030f61d426a7188))
+- Test corpus: two more crawler terms ([`f18857e`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/f18857e87b478221d790b15679ac2eaf207221fd))
+- Test corpus: five more crawler terms ([`bbf1f7d`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/bbf1f7dec638b9c4aa9995cd17d99947b5df4713))
+- README: a header selector believes that header on every connection ([`b247f4d`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/b247f4dc6a0887e12d3087b5b78b458ef4a336a3))
+- Test corpus: seven more crawler terms ([`31f4ca6`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/31f4ca6079b64062dc59c5174d56d0807f87247e))
+
 ## 2.0.6 - 2026-12-11
 
 ### Features
