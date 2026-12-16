@@ -142,6 +142,39 @@ test('blocks a bot on isBot from its public address, and passes another visitor'
     assert.equal((await allowing(request())).status, 200);
 });
 
+// `is_place` and `place` are a paid plan's: a condition on either blocks a place's public address and passes any
+// other visitor, and on the basics, which lack both, it passes with a warning.
+test('blocks a place on isPlace and place.category from its public address, and passes another visitor', async () => {
+    const place = data.lookup.find((c) => c.name === 'paid-every-detail').body;
+    assert.equal(place.is_place, true);
+    for (const blockCondition of [{ isPlace: true }, { place: { category: 'airport' } }]) {
+        const { client: client, asked: asked } = stubClient(place);
+        const blocking = createProxy({
+            client: client, ipSelector: () => place.ip, blockCondition: blockCondition,
+        });
+        assert.equal((await blocking(request())).status, 403, JSON.stringify(blockCondition));
+        assert.deepEqual(asked, [place.ip]);
+
+        const allowing = createProxy({
+            client: stubClient(PAID).client, ipSelector: fixedIp, blockCondition: blockCondition,
+        });
+        assert.equal((await allowing(request())).status, 200, JSON.stringify(blockCondition));
+    }
+    const hotel = createProxy({
+        client: stubClient(place).client, ipSelector: () => place.ip, blockCondition: { place: { category: 'hotel' } },
+    });
+    assert.equal((await hotel(request())).status, 200);
+
+    const warnings = [];
+    const basics = createProxy({
+        client: stubClient(FREE).client, ipSelector: fixedIp, blockCondition: { isPlace: true },
+        onWarn: (message) => warnings.push(message),
+    });
+    assert.equal((await basics(request())).status, 200);
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /isPlace/);
+});
+
 // The basics carry no company, so the forwarded record has none, and a term inside it never blocks, an empty
 // one included, and is reported under the object's name; the same term blocks a paid answer's company.
 test('a condition on company over an answer without one never blocks and is reported as company', async () => {
