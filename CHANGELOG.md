@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.8 - 2026-12-16
+
+### Features
+
+- Require @internetdata/internetdata 3.6.0: block on isPlace and place ([`8e17796`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/8e17796642bee96b3fe16fe9991a6dc998cb1d78))
+
 ## 2.0.7 - 2026-12-15
 
 ### Fixes
