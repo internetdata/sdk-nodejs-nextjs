@@ -2,6 +2,17 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.9 - 2026-12-21
+
+### Fixes
+
+- Require @internetdata/internetdata 3.6.1: a NaN bound is refused when it is built ([`857f410`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/857f410e4a0d9e5e7771dbd6049394785a3a1822))
+- Test corpus: six more crawler terms ([`73c0bad`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/73c0badb84e9517945931b2d89ed07506d181eab))
+- Test corpus: six more crawler terms ([`c92fa0a`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/c92fa0aa94ce7a8b5c368daa4d9187c25f4b0596))
+- Test corpus: seven more crawler terms ([`01d5de0`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/01d5de00bc1bf98158320796b2c6a7cde565aaab))
+- Test corpus: two more crawler terms, and seven agents that are no crawler ([`5565378`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/556537861a1093ddeeb7083a7da20dd0c258bdee))
+- Test corpus: a bogon's is_place and place, and four more crawler terms ([`e593949`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/e593949653e29c8bd8164e0e1d9e0d248851c3e0))
+
 ## 2.0.8 - 2026-12-16
 
 ### Features
