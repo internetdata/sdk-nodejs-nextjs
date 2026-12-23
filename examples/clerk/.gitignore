@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.env*
+!.env.example
+next-env.d.ts
+tsconfig.tsbuildinfo
+
+# Resolved by whoever copies the example, with their own package manager.
+package-lock.json

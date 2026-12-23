@@ -1,7 +1,7 @@
 import { lib, typeChecked } from "@mslmio/eslint-config";
 
 export default [
-  { ignores: ["dist/**", "node_modules/**", "spec/**", "integration/**", "test/edge/**", "src/generated/**", "**/*.gen.ts"] },
+  { ignores: ["dist/**", "node_modules/**", "examples/**", "spec/**", "integration/**", "test/edge/**", "src/generated/**", "**/*.gen.ts"] },
   ...lib,
   typeChecked(import.meta.dirname),
   {
