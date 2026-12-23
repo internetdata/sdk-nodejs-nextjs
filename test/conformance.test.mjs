@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import { NextRequest } from 'next/server.js';
 import { InternetData } from '@internetdata/internetdata';
 
-import { createProxy, readLookup } from '../dist/index.js';
+import { createProxy, headerIpSelector, readLookup } from '../dist/index.js';
 
 const data = JSON.parse(readFileSync(new URL('../testdata/testdata.json', import.meta.url), 'utf8'));
 
@@ -95,6 +95,49 @@ for (const c of data.middleware.invalidConditions) {
         );
     });
 }
+
+// The free plan's answer, for the one public address below: it lacks is_hosting, so the warning of a
+// missing member has something to say after the address's.
+function freeClient() {
+    const body = data.lookup.find((c) => c.name === 'free-answer').body;
+    return new InternetData({
+        cache: false,
+        retries: 0,
+        fetch: async () => new Response(JSON.stringify(body), {
+            status: 200, headers: { 'content-type': 'application/json' },
+        }),
+    });
+}
+
+// A header a visitor writes can name a different private address on every request, and any text after a
+// zone, escape codes included.
+test('corpus: a non-public client address warns once, named without its zone', async () => {
+    const { ips, warnings: expected, zoned, why } = data.middleware.bogonWarning;
+    const run = async (sent) => {
+        const warnings = [];
+        const proxy = createProxy({
+            client: freeClient(),
+            ipSelector: headerIpSelector('x-client-ip'),
+            blockCondition: { isHosting: true },
+            onWarn: (m) => warnings.push(m),
+        });
+        for (const ip of sent) {
+            const res = await proxy(new NextRequest(new Request('https://example.test/', { headers: { 'x-client-ip': ip } })));
+            assert.equal(readLookup(overriddenHeaders(res))?.ip, ip, why);
+        }
+        return warnings;
+    };
+
+    const warnings = await run([...ips, '45.83.91.1']);
+    assert.equal(warnings.length, expected + 1, why);
+    assert.ok(warnings[0].includes(`resolved the client address as ${ips[0]}, which is not a public address`), warnings[0]);
+    assert.match(warnings[expected], /names isHosting/);
+
+    const [warning, ...more] = await run([zoned.ip]);
+    assert.equal(more.length, 0, why);
+    assert.ok(warning.includes(`resolved the client address as ${zoned.names}, which is not a public address`), warning);
+    assert.ok(!warning.includes('forged') && !warning.includes('\u001b'), warning);
+});
 
 test('the corpus is the one emitted for this repo', () => {
     assert.ok(data.middleware.conditions.length > 0, 'no middleware corpus - run emit.mjs');
