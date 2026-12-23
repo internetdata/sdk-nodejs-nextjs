@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.10 - 2026-12-23
+
+### Fixes
+
+- Require @internetdata/internetdata 3.6.2: the middleware warns once of a non-public client address, whatever the address ([`1192859`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/1192859fc8de1aab5a914bfb432c3579581204ff))
+- README: an address with no key has a quota of its own too ([`d9da88d`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/d9da88d5d3ba906de2014f04b45550b5a195b423))
+
 ## 2.0.9 - 2026-12-21
 
 ### Fixes
