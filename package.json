@@ -46,7 +46,7 @@
         "node": ">=22"
     },
     "dependencies": {
-        "@internetdata/internetdata": "^3.6.2"
+        "@internetdata/internetdata": "^3.6.3"
     },
     "peerDependencies": {
         "next": ">=15"
