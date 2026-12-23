@@ -26,11 +26,11 @@ export async function POST(request: NextRequest) {
 
     let result;
     try {
-        result = await internetdata.lookup(ip);
+        result = await internetdata.lookup(ip, { timeoutMs: 5000, retries: 0 });
     } catch (err) {
-        // A failed lookup never blocks anyone: the user stays, unflagged, and the log says why.
+        // The user stays as they are, and Clerk sends the event again later, since this answer isn't a success.
         console.error('InternetData lookup failed', err instanceof InternetDataError ? err.kind : err);
-        return new Response(null, { status: 204 });
+        return new Response('the lookup failed', { status: 503 });
     }
 
     const clerk = await clerkClient();

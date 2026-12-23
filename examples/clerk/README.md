@@ -19,4 +19,4 @@ Put your InternetData key and your Clerk instance's keys in `.env.local`. In the
 
 The proxy takes the visitor's address from the left of `X-Forwarded-For`, which is right on Vercel and behind anything else that overwrites that header. Behind a proxy that appends to it, pass `ipSelector` as the package's README says.
 
-A rule on something your key isn't answered matches nobody, and the log says so once. A lookup that fails lets the sign-up through, and the webhook leaves the user unflagged.
+A rule on something your key isn't answered matches nobody, and the log says so once. When a lookup fails, the proxy lets the visitor through, and the webhook answers `503`, so Clerk sends the event again later. A user you create from your own server or the Dashboard fires the same event, so don't ban on `hosting` if you do that.

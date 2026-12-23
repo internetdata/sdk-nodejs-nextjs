@@ -14,7 +14,8 @@ const guard = createGuard({ client: internetdata });
 
 export const proxy = clerkMiddleware(async (_auth, request) => {
     if (!isSignUp(request)) {
-        return undefined;
+        // Still drops any copy of the lookup's header that the visitor sent, so no page can take one for ours.
+        return guard.forward(request, undefined);
     }
     const lookup = await guard(request);
     // A lookup that failed has no result, and the visitor goes through.

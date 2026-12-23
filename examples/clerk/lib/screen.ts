@@ -15,7 +15,7 @@ export type Signal = keyof typeof SIGNALS;
 /** What to act on. Leave out what you don't use, and set one of `blockCountries` and `allowCountries`. */
 export interface Rules {
     signals?: Signal[];
-    /** Two-letter codes of the countries to act on. */
+    /** Two-letter codes of the countries to act on, such as `GB`. */
     blockCountries?: string[];
     /** Two-letter codes of the only countries to leave alone. */
     allowCountries?: string[];
@@ -50,7 +50,8 @@ export function matchesOf(result: Result, rules: Rules): string[] {
 
     const matched: string[] = signalsOf(result).filter((signal) => signals.includes(signal));
     const { country } = result.location;
-    if (country && (allowCountries.length > 0 ? !allowCountries.includes(country) : blockCountries.includes(country))) {
+    const inList = (codes: string[]) => codes.some((code) => code.toUpperCase() === country);
+    if (country && (allowCountries.length > 0 ? !inList(allowCountries) : inList(blockCountries))) {
         matched.push('country');
     }
     if (networks.includes(result.asn.asn)) {
