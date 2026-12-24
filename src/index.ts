@@ -113,8 +113,10 @@ export function createGuard(options: Options = {}) {
  * const lookup = readLookup(await headers());
  * ```
  *
- * Answers `undefined` when the proxy did not run for this route, when `skip`
- * claimed the request, or when `forward` was turned off.
+ * It believes whatever the header holds, and only `guard.forward`, which `createProxy` calls, removes a copy
+ * the visitor sent. So keep a page that reads the answer inside the proxy's `matcher`, and build a response
+ * of your own on `guard.forward`. Answers `undefined` when there is no header, as after `guard.forward` for a
+ * request `skip` claimed, or with `forward` turned off.
  */
 export function readLookup(source: Headers | { get(name: string): string | null }):
     ForwardedLookup | undefined {

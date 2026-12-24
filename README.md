@@ -166,7 +166,23 @@ If the address resolves to a private one, or to nothing at all, the proxy says s
 
 The answer travels to your app on `x-internetdata`, because a proxy runs in its own context and a request header is the only thing that crosses into it.
 
-**Any copy the caller sent is deleted before ours is written.** That overwrite is the entire basis of trusting it downstream: without it a visitor could set the header themselves and tell your app whatever they liked about their own address. It is the same rule an ingress follows for a real-IP header, and it holds even when the request was skipped.
+`guard.forward`, which `createProxy` calls for you, deletes any copy of that header the visitor sent before it writes ours, for a skipped request too. It does that only where it runs. On a route outside your `matcher`, or when your proxy answers with a bare `NextResponse.next()` or a rewrite, the visitor's own header reaches your app as they wrote it, and `readLookup` believes it. So keep every page that reads the answer inside the `matcher`, and build a response of your own on `guard.forward`:
+
+```ts
+const response = guard.forward(request, lookup);
+response.cookies.set('seen', '1');
+return response;
+```
+
+A rewrite can't be built on it, so give it the request's headers with the visitor's copy taken out:
+
+```ts
+import { LOOKUP_HEADER } from 'internetdata-next';
+
+const headers = new Headers(request.headers);
+headers.delete(LOOKUP_HEADER);
+return NextResponse.rewrite(new URL('/other', request.url), { request: { headers: headers } });
+```
 
 Turn it off with `forward: false` if you only ever block and never read the answer.
 
