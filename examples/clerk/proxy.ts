@@ -8,12 +8,19 @@ import { TURN_AWAY } from '@/rules';
 // The sign-up pages, where a visitor the rules match is sent to /no-sign-up before Clerk's form loads. Clerk's form
 // posts to Clerk's own Frontend API, which this never sees, so the webhook in app/api/webhooks/clerk is what catches
 // every sign-up; this only turns most of them away earlier.
-const SIGN_UP = '/sign-up';
+function isSignUp(path: string): boolean {
+    try {
+        // Next.js decodes a path before it looks for the page, so /%73ign-up is served as well.
+        return decodeURIComponent(path).startsWith('/sign-up');
+    } catch {
+        return true;
+    }
+}
 
 const guard = createGuard({ client: internetdata });
 
 export const proxy = clerkMiddleware(async (_auth, request) => {
-    if (!request.nextUrl.pathname.startsWith(SIGN_UP)) {
+    if (!isSignUp(request.nextUrl.pathname)) {
         // Still drops any copy of the lookup's header that the visitor sent, so no page can take one for ours.
         return guard.forward(request, undefined);
     }
@@ -26,5 +33,6 @@ export const proxy = clerkMiddleware(async (_auth, request) => {
 });
 
 export const config = {
-    matcher: ['/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)', '/(api|trpc)(.*)'],
+    // The sign-up page answers every path under it, /sign-up/x.png too, which the next entry leaves out.
+    matcher: ['/sign-up(.*)', '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)', '/(api|trpc)(.*)'],
 };
