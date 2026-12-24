@@ -25,10 +25,16 @@ export interface Rules {
     companies?: string[];
 }
 
-/** How an address connects. A relay often runs on a hosting network, as iCloud Private Relay does, so it's a relay alone. */
+/**
+ * How an address connects. iCloud Private Relay, Apple's service for iPhone and Mac users, is often seen as a
+ * hosting server and a residential proxy too, so a relay counts as neither.
+ */
 export function signalsOf(result: Result): Signal[] {
     return (Object.keys(SIGNALS) as Signal[]).filter((signal) => {
-        return !(signal === 'hosting' && result.isRelay) && SIGNALS[signal].some((field) => result[field] === true);
+        if (result.isRelay && (signal === 'hosting' || signal === 'proxy')) {
+            return false;
+        }
+        return SIGNALS[signal].some((field) => result[field] === true);
     });
 }
 

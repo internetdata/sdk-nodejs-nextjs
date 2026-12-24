@@ -2,7 +2,7 @@ import type { Rules } from '@/lib/screen';
 
 // Who is sent away from the sign-up page before Clerk's form loads.
 export const TURN_AWAY: Rules = {
-    signals: ['tor', 'vpn', 'proxy'],
+    signals: ['tor', 'vpn'],
     blockCountries: ['CU', 'IR', 'KP'],
 };
 

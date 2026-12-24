@@ -83,18 +83,37 @@ export const proxy = createProxy({
 A condition is written in the shape of a result, and only the members you name are considered, so it can refuse on anything in the answer. The country works on every plan, and so do `isTor`, `isRelay` and `isAnycast`; the others here need a paid plan that includes them:
 
 ```ts
-blockCondition: { asn: { type: 'hosting' } }                          // the network's type
+blockCondition: { asn: { type: 'education' } }                        // a school or university network
 blockCondition: [{ isAnycast: true }, { isSatellite: true }]          // anycast and satellite space
 blockCondition: { isBot: true }                                       // crawlers, monitors and scanners
-blockCondition: [{ isHosting: true }, { isCdn: true }]                // traffic from servers, not people
-blockCondition: [{ isVpn: true }, { isTor: true }, { isResproxy: true }]  // anonymity: a list is OR
+blockCondition: { isCdn: true }                                       // content delivery networks
+blockCondition: [{ isVpn: true }, { isTor: true }]                    // anonymity: a list is OR
 blockCondition: { isIspproxy: true }                                  // an ISP proxy, apart from a datacenter proxy
 blockCondition: { place: { category: 'airport' } }                    // an airport's network
 blockCondition: { isVpn: true, vpn: { provider: 'nordvpn' } }         // one provider
-blockCondition: { resproxy: { hits: { gte: 5 } } }                    // a numeric threshold
+blockCondition: { dcproxy: { hits: { gte: 5 } } }                     // a numeric threshold
 ```
 
 Values are matched by equality, strings without regard to case. An array means any-of. `{ gte, gt, lte, lt }` compares numbers, and every bound you give must hold, so two of them are a range. A member the answer holds as a list matches when any one element does, every member of an object term on the same element: `{ web: { port: 443 } }`, `{ pubproxy: { protocols: 'socks5' } }`. Members you set to `false` or `null` are ignored, so a condition states the signals you act on; one that constrains nothing would match every request, and is refused when the proxy is created rather than silently blocking all your traffic.
+
+A rule on residential proxies (`isResproxy`, `resproxy.hits`) or on hosting (`isHosting`, `asn.type`) also refuses people on iCloud Private Relay, Apple's service for iPhone and Mac users, whose addresses are often seen as both. To act on either, leave it out of `blockCondition` and decide in your own proxy, testing `isRelay` first:
+
+```ts
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { createGuard } from 'internetdata-next';
+
+const guard = createGuard({ apiKey: process.env.INTERNETDATA_API_KEY });
+
+export async function proxy(request: NextRequest) {
+    const lookup = await guard(request);
+    const result = lookup?.result;
+    if (!result?.isRelay && (result?.isResproxy || result?.isHosting)) {
+        return NextResponse.json({ error: 'please turn off your proxy' }, { status: 403 });
+    }
+    return guard.forward(request, lookup);
+}
+```
 
 Replace the refusal with `onBlocked`. A redirect is usually friendlier than a 403:
 
@@ -189,6 +208,10 @@ Turn it off with `forward: false` if you only ever block and never read the answ
 ## When a lookup fails
 
 The request is let through, and the reason is on `lookup.error`. Our outage should not become yours, so a network failure, a rate limit or a rejected key all fail open. Pass `failClosed: true` to block instead.
+
+Each failure that leaves a request unchecked is logged, at most once a minute per proxy, naming its kind and whether the request was let through or refused. A refused key (`unauthorized` or `forbidden`) goes at error level to `console.error`, or your `onError`, since nothing is checked until you set one that works. `network`, `server_error` and `rate_limited` go as warnings to `console.warn`, or your `onWarn`. No line holds the address or anything from the request, and a `bad_request` isn't logged, since a visitor can cause one.
+
+With no API key, or a blank one, and no `client` of your own, the proxy says so once when it is created: lookups then run on the small quota your server's own address has, with the basic fields alone.
 
 A key whose organization has spent its quota, or with no key an address that has spent its own, is refused with a `429`, which the client library raises as `quota_exceeded`, so the proxy treats it as a failed lookup: the request goes through with no `result` and `error` `quota_exceeded`, and `failClosed: true` refuses it. A spent quota is logged at error level, naming `quota_exceeded`, on `console.error` (or the `onError` you pass) at most once a minute. An answer whose `capReached` is true (none is today) fails the same way, with its basics on a guard's `lookup.error.result`, and shares that log:
 
