@@ -1,4 +1,4 @@
-import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
+import { clerkMiddleware } from '@clerk/nextjs/server';
 import { createGuard } from 'internetdata-next';
 import { NextResponse } from 'next/server';
 import { internetdata } from '@/lib/internetdata';
@@ -8,12 +8,12 @@ import { TURN_AWAY } from '@/rules';
 // The sign-up pages, where a visitor the rules match is sent to /no-sign-up before Clerk's form loads. Clerk's form
 // posts to Clerk's own Frontend API, which this never sees, so the webhook in app/api/webhooks/clerk is what catches
 // every sign-up; this only turns most of them away earlier.
-const isSignUp = createRouteMatcher(['/sign-up(.*)']);
+const SIGN_UP = '/sign-up';
 
 const guard = createGuard({ client: internetdata });
 
 export const proxy = clerkMiddleware(async (_auth, request) => {
-    if (!isSignUp(request)) {
+    if (!request.nextUrl.pathname.startsWith(SIGN_UP)) {
         // Still drops any copy of the lookup's header that the visitor sent, so no page can take one for ours.
         return guard.forward(request, undefined);
     }

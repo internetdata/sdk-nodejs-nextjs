@@ -27,14 +27,14 @@ export interface Rules {
 
 /**
  * How an address connects. iCloud Private Relay, Apple's service for iPhone and Mac users, is often seen as a
- * hosting server and a residential proxy too, so on a relay neither of those two counts.
+ * hosting server and a proxy too, so on a relay neither of those two counts.
  */
 export function signalsOf(result: Result): Signal[] {
     return (Object.keys(SIGNALS) as Signal[]).filter((signal) => {
-        if (result.isRelay && signal === 'hosting') {
+        if (result.isRelay && (signal === 'hosting' || signal === 'proxy')) {
             return false;
         }
-        return SIGNALS[signal].some((field) => result[field] === true && !(result.isRelay && field === 'isResproxy'));
+        return SIGNALS[signal].some((field) => result[field] === true);
     });
 }
 
