@@ -26,7 +26,7 @@ export interface ForwardedLookup {
 export interface Options extends MiddlewareOptions<NextRequest> {
     /**
      * How a blocked request is answered. Defaults to `403` with a short JSON
-     * body. Return a `NextResponse`.
+     * body. Return a `NextResponse`; a handler that returns nothing gets the default.
      */
     onBlocked?: (request: NextRequest, lookup: Lookup) => NextResponse | Promise<NextResponse>;
     /**
@@ -56,7 +56,8 @@ export function createProxy(options: Options = {}) {
     return async function proxy(request: NextRequest): Promise<NextResponse> {
         const lookup = await guard(request);
         if (lookup?.blocked) {
-            return onBlocked(request, lookup);
+            // Next reads nothing returned as "carry on", and plain JavaScript can return nothing.
+            return (await onBlocked(request, lookup)) || refuse();
         }
         return guard.forward(request, lookup);
     };

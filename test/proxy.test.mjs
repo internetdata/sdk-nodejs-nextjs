@@ -286,6 +286,21 @@ test('onBlocked replaces the refusal entirely', async () => {
     assert.match(response.headers.get('location'), /\/no-vpn\?p=mullvad$/);
 });
 
+// Next reads nothing returned from a proxy as "carry on", which let a visitor the condition matched in.
+test('an onBlocked that returns nothing is refused with the default 403', async () => {
+    for (const nothing of [undefined, null, false]) {
+        for (const onBlocked of [() => nothing, async () => nothing]) {
+            const { client: client } = stubClient();
+            const proxy = createProxy({
+                client: client, ipSelector: fixedIp, blockCondition: { isVpn: true }, onBlocked: onBlocked,
+            });
+            const response = await proxy(request());
+            assert.equal(response?.status, 403, `${onBlocked.constructor.name} ${nothing}`);
+            assert.deepEqual(await response.json(), { error: 'access denied' });
+        }
+    }
+});
+
 // The whole basis of trusting the header downstream. Without the delete, a
 // visitor sets it themselves and tells the app whatever they like.
 test('a forged lookup header from the caller is deleted before ours is set', async () => {
