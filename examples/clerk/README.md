@@ -5,7 +5,7 @@ A Next.js app on Clerk that screens sign-ups with InternetData by country, netwo
 - `proxy.ts` puts `internetdata-next` in front of `/sign-up`, so a visitor your rules match is sent to `/no-sign-up` before Clerk's form loads.
 - `app/api/webhooks/clerk/route.ts` takes Clerk's `user.created` webhook, looks up the address the sign-up came from, keeps where it was in the user's `privateMetadata.internetdata` and bans the user when your rules say so. Clerk's form posts to Clerk rather than to your app, so this is the one that sees every sign-up, a native app's included.
 
-`rules.ts` holds both sets of rules, and `lib/screen.ts` is what reads them. A rule on `proxy` or `hosting` would also turn away people on iCloud Private Relay, Apple's service for iPhone and Mac users, so `lib/screen.ts` counts a relay as neither.
+`rules.ts` holds both sets of rules, and `lib/screen.ts` is what reads them. A rule on residential proxies or hosting would also turn away people on iCloud Private Relay, Apple's service for iPhone and Mac users, so `lib/screen.ts` counts neither against a relay.
 
 ## Run it
 

@@ -103,12 +103,20 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { createGuard } from 'internetdata-next';
 
-const guard = createGuard({ apiKey: process.env.INTERNETDATA_API_KEY });
+const guard = createGuard({
+    apiKey: process.env.INTERNETDATA_API_KEY,
+    blockCondition: { location: { country: ['CU', 'IR', 'KP'] } },
+});
 
 export async function proxy(request: NextRequest) {
     const lookup = await guard(request);
+    // A guard only looks up: refusing what `blockCondition` matched is yours to do.
+    if (lookup?.blocked) {
+        return NextResponse.json({ error: 'access denied' }, { status: 403 });
+    }
     const result = lookup?.result;
-    if (!result?.isRelay && (result?.isResproxy || result?.isHosting)) {
+    // A crawler its operator vouches for, such as Googlebot, is left alone.
+    if (!result?.isRelay && !result?.bot?.verified && (result?.isResproxy || result?.isHosting)) {
         return NextResponse.json({ error: 'please turn off your proxy' }, { status: 403 });
     }
     return guard.forward(request, lookup);
