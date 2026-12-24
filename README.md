@@ -141,7 +141,7 @@ export const proxy = createProxy({
 });
 ```
 
-A client claiming to be a crawler from an address its operator does not vouch for reads `spoofed`, so `blockCondition: { userAgent: { verdict: 'spoofed' } }` refuses a forged crawler. Any other agent, or none, is not sent, since its verdict could only be `not_bot`. One address is looked up with at most four crawler agents an hour: past those its lookup sends none, and a request passes as a crawler only where the answer's `bot.verified` is true. It is off by default, and then no agent is sent and the cache keeps one answer per address rather than one per address and agent. A verdict needs a paid plan that includes it: a served answer without one is reported once under `onMissingField`.
+A client claiming to be a crawler from an address its operator does not vouch for reads `spoofed`, so `blockCondition: { userAgent: { verdict: 'spoofed' } }` refuses a forged crawler. Any other agent, or none, is not sent, since its verdict could only be `not_bot`. One address is looked up with at most four crawler agents an hour: past those its lookup sends none, and a request passes as a crawler only where the answer's `bot.verified` is true. The lookup that a guard returns and `onBlocked` is given then has `agentWithheld: true`, as it does when a long agent names its crawler only past the 1,024 bytes the API reads, so a missing `userAgent` there isn't down to your plan. `readLookup` does not carry that member. It is off by default, and then no agent is sent and the cache keeps one answer per address rather than one per address and agent. A verdict needs a paid plan that includes it: a served answer without one is reported once under `onMissingField`.
 
 ## Doing other work in the same proxy
 
@@ -193,7 +193,7 @@ If the address resolves to a private one, or to nothing at all, the proxy says s
 
 The answer travels to your app on `x-internetdata`, because a proxy runs in its own context and a request header is the only thing that crosses into it.
 
-`guard.forward`, which `createProxy` calls for you, deletes any copy of that header the visitor sent before it writes ours, for a skipped request too. It does that only where it runs. On a route outside your `matcher`, or when your proxy answers with a bare `NextResponse.next()` or a rewrite, the visitor's own header reaches your app as they wrote it, and `readLookup` believes it. So keep every page that reads the answer inside the `matcher`, and build a response of your own on `guard.forward`:
+`guard.forward`, which `createProxy` calls for you, deletes any copy of that header the visitor sent before it writes ours, for a skipped request too. It does that only where it runs. On a route outside your `matcher`, or when your proxy or your `onBlocked` answers with a bare `NextResponse.next()` or a rewrite, the visitor's own header reaches your app as they wrote it, and `readLookup` believes it. So keep every page that reads the answer inside the `matcher`, and build a response of your own on `guard.forward`:
 
 ```ts
 const response = guard.forward(request, lookup);
