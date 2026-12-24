@@ -2,6 +2,16 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.13 - 2026-12-24
+
+### Features
+
+- Require @internetdata/internetdata 3.8.0: the guard's lookup says when a crawler's agent was withheld, and an empty entry in a condition list no longer matches everything ([`ca7c295`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/ca7c29515a7cce6be9adde70ea434a10893b60a1))
+
+### Fixes
+
+- Refuse with the default 403 when onBlocked returns nothing ([`0fe9ce1`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/0fe9ce12c32b075300d8e3010b403747ff0adb9e))
+
 ## 2.0.12 - 2026-12-24
 
 ### Features
