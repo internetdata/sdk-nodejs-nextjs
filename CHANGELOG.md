@@ -2,6 +2,14 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.14 - 2026-12-25
+
+### Fixes
+
+- Keep a visitor's x-internetdata off what onBlocked passes to your app ([`95adfff`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/95adfff95fb59a7d5048447f8eae99fb19f105c0))
+- Take a visitor's x-internetdata off the request before onBlocked runs ([`7ce0634`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/7ce063499cc57c7b74c86c025be4ea67d427f811))
+- Require @internetdata/internetdata 3.8.1: a condition list entry that names nothing is refused, and allowBots knows seven more crawlers ([`3971fc8`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/3971fc802ae604865cf3f7f0ffcb1de1675242fe))
+
 ## 2.0.13 - 2026-12-24
 
 ### Features
