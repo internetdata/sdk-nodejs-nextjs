@@ -326,6 +326,119 @@ test('a forged header is deleted even when nothing was looked up', async () => {
         'a skipped request must not carry a caller-supplied answer');
 });
 
+// The headers the app is handed after a response that goes on to it, as Next's router builds them: the ones
+// the response lists in x-middleware-override-headers, or every one the request came with where it lists
+// none, then the response's own headers over them.
+function appHeaders(sent, response) {
+    const listed = response.headers.get('x-middleware-override-headers');
+    const headers = new Headers(listed ? [] : sent);
+    for (const name of listed ? listed.split(',') : []) {
+        headers.set(name, response.headers.get(`x-middleware-request-${name}`));
+    }
+    for (const [name, value] of response.headers) {
+        if (!name.startsWith('x-middleware-')) {
+            headers.set(name, value);
+        }
+    }
+    return headers;
+}
+
+const FORGED = JSON.stringify({ ip: '8.8.8.8', blocked: false, result: { is_vpn: false } });
+
+function blockedProxy(onBlocked) {
+    return createProxy({
+        client: stubClient(PAID).client, ipSelector: fixedIp, blockCondition: { isVpn: true }, onBlocked: onBlocked,
+    });
+}
+
+// Returns `headers` with one more, as an app setting its own would.
+function withHeader(headers, name, value) {
+    const copy = new Headers(headers);
+    copy.set(name, value);
+    return copy;
+}
+
+test('an onBlocked that goes on to the app never carries the visitor\'s lookup header', async () => {
+    const other = (req) => new URL('/other', req.url);
+    const ways = {
+        'a bare next': () => NextResponse.next(),
+        'next with the request\'s headers': (req) => NextResponse.next({ request: { headers: req.headers } }),
+        'next with a header of its own': (req) => NextResponse.next({
+            request: { headers: withHeader(req.headers, 'x-added', '2') },
+        }),
+        'a bare rewrite': (req) => NextResponse.rewrite(other(req)),
+        'a rewrite with the request\'s headers': (req) => NextResponse.rewrite(other(req), {
+            request: { headers: req.headers },
+        }),
+        'the request\'s headers as the response\'s': (req) => NextResponse.next({ headers: req.headers }),
+    };
+    for (const [way, onBlocked] of Object.entries(ways)) {
+        const visit = request({ [LOOKUP_HEADER]: FORGED, 'x-kept': '1', cookie: 'a=1' });
+        const sent = new Headers(visit.headers);
+        const response = await blockedProxy(onBlocked)(visit);
+        const app = appHeaders(sent, response);
+        assert.equal(app.get(LOOKUP_HEADER), null, way);
+        assert.deepEqual([app.get('x-kept'), app.get('cookie')], ['1', 'a=1'], way);
+        assert.equal(app.get('x-added'), way === 'next with a header of its own' ? '2' : null, way);
+        assert.equal(response.headers.has('x-middleware-rewrite'), way.includes('rewrite'), way);
+    }
+});
+
+test('an onBlocked keeps the lookup header it set itself, and what else it wrote', async () => {
+    const guard = createGuard({ client: stubClient(PAID).client, ipSelector: fixedIp, blockCondition: { isVpn: true } });
+    const visit = () => request({ [LOOKUP_HEADER]: FORGED });
+    const appSees = async (onBlocked) => {
+        const visitor = visit();
+        const sent = new Headers(visitor.headers);
+        return appHeaders(sent, await blockedProxy(onBlocked)(visitor));
+    };
+
+    const own = await appSees((req) => NextResponse.next({
+        request: { headers: withHeader(req.headers, LOOKUP_HEADER, 'the app\'s own') },
+    }));
+    assert.equal(own.get(LOOKUP_HEADER), 'the app\'s own');
+    const forwarded = readLookup(await appSees((req, lookup) => guard.forward(req, lookup)));
+    assert.deepEqual([forwarded.ip, forwarded.blocked], [PUBLIC_IP, true]);
+
+    const response = await blockedProxy(() => {
+        const next = NextResponse.next({ status: 200, headers: { 'x-seen': 'yes' } });
+        next.cookies.set('seen', '1');
+        return next;
+    })(visit());
+    assert.equal(response.headers.get('x-seen'), 'yes');
+    assert.equal(response.cookies.get('seen')?.value, '1');
+});
+
+// One response object may answer every request, so what one visitor sent must not be written into it.
+test('a response onBlocked reuses never carries another visitor\'s headers', async () => {
+    const shared = NextResponse.next();
+    const written = [...shared.headers];
+    const proxy = blockedProxy(() => shared);
+    for (const cookie of ['a=1', 'b=2']) {
+        const visit = request({ [LOOKUP_HEADER]: FORGED, cookie: cookie });
+        const sent = new Headers(visit.headers);
+        const app = appHeaders(sent, await proxy(visit));
+        assert.deepEqual([app.get('cookie'), app.get(LOOKUP_HEADER)], [cookie, null]);
+    }
+    assert.deepEqual([...shared.headers], written);
+});
+
+test('a redirect or a plain response from onBlocked, or a visitor with no header, changes nothing', async () => {
+    const forging = { [LOOKUP_HEADER]: FORGED };
+    for (const [headers, answer] of [
+        [forging, NextResponse.redirect('https://example.test/unavailable')],
+        [forging, NextResponse.json({ error: 'no' }, { status: 451 })],
+        [forging, new Response('no', { status: 403 })],
+        [{}, NextResponse.next()],
+        [{}, NextResponse.rewrite('https://example.test/other')],
+    ]) {
+        const written = [...answer.headers];
+        const response = await blockedProxy(() => answer)(request(headers));
+        assert.equal(response, answer);
+        assert.deepEqual([...response.headers], written);
+    }
+});
+
 test('forward: false leaves the header off entirely', async () => {
     const { client: client } = stubClient();
     const proxy = createProxy({ client: client, ipSelector: fixedIp, forward: false });
