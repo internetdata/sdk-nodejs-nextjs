@@ -26,8 +26,8 @@ export interface ForwardedLookup {
 export interface Options extends MiddlewareOptions<NextRequest> {
     /**
      * How a blocked request is answered. Defaults to `403` with a short JSON
-     * body. Return a `NextResponse`; a handler that returns nothing gets the default. One that goes on to
-     * your app, by `next()` or a rewrite, never carries the visitor's own copy of {@link LOOKUP_HEADER}.
+     * body. Return a `NextResponse`; a handler that returns nothing gets the default. The visitor's own copy
+     * of {@link LOOKUP_HEADER} is off the request by then, and off a `next()` or a rewrite you answer with.
      */
     onBlocked?: (request: NextRequest, lookup: Lookup) => NextResponse | Promise<NextResponse>;
     /**
@@ -57,45 +57,32 @@ export function createProxy(options: Options = {}) {
     return async function proxy(request: NextRequest): Promise<NextResponse> {
         const lookup = await guard(request);
         if (lookup?.blocked) {
-            // Copied first, since `onBlocked` may write to the request's headers.
-            const received = new Headers(request.headers);
+            // The visitor's copy goes before `onBlocked` runs, so one on its response is the app's own.
+            const forged = request.headers.has(LOOKUP_HEADER);
+            request.headers.delete(LOOKUP_HEADER);
+            const kept = new Headers(request.headers);
             // Next reads nothing returned as "carry on", and plain JavaScript can return nothing.
-            return withoutVisitorHeader((await onBlocked(request, lookup)) || refuse(), received);
+            const response = (await onBlocked(request, lookup)) || refuse();
+            return forged ? listingHeaders(response, kept) : response;
         }
         return guard.forward(request, lookup);
     };
 }
 
-// `onBlocked` may go on to the app, by `NextResponse.next()` or a rewrite, and the visitor's own copy of
-// LOOKUP_HEADER must not go with it. Next hands the app the request headers a response lists, or every
-// one the request came with where it lists none.
-function withoutVisitorHeader(response: NextResponse, received: Headers): NextResponse {
-    const sent = received.get(LOOKUP_HEADER);
+// A response that goes on to the app without listing the request's headers, as a bare `next()` or rewrite
+// does, has Next pass on every one the visitor sent. This gives such a response the list `kept`.
+function listingHeaders(response: NextResponse, kept: Headers): NextResponse {
     const goesOn = response.headers.has('x-middleware-next') || response.headers.has('x-middleware-rewrite');
-    if (sent === null || !goesOn) {
+    if (!goesOn || response.headers.get('x-middleware-override-headers')) {
         return response;
     }
     // A copy is written to, since `onBlocked` may hand one response to every request.
     const headers = new Headers(response.headers);
-    const listed = headers.get('x-middleware-override-headers');
-    if (!listed) {
-        const kept = new Headers(received);
-        kept.delete(LOOKUP_HEADER);
-        // Next's own `next()` writes the list, so its form is the installed Next's.
-        for (const [name, value] of NextResponse.next({ request: { headers: kept } }).headers) {
-            if (name !== 'x-middleware-next') {
-                headers.set(name, value);
-            }
+    // Next's own `next()` writes the list, so its form is the installed Next's.
+    for (const [name, value] of NextResponse.next({ request: { headers: kept } }).headers) {
+        if (name !== 'x-middleware-next') {
+            headers.set(name, value);
         }
-    } else if (headers.get(`x-middleware-request-${LOOKUP_HEADER}`) === sent) {
-        // Only the visitor's value goes: one the app set itself is its own.
-        const names = listed.split(',').filter((name) => name !== LOOKUP_HEADER);
-        headers.set('x-middleware-override-headers', names.join(','));
-        headers.delete(`x-middleware-request-${LOOKUP_HEADER}`);
-    }
-    // Next also lays a response's own headers over the request's.
-    if (headers.get(LOOKUP_HEADER) === sent) {
-        headers.delete(LOOKUP_HEADER);
     }
     return new NextResponse(response.body, {
         status: response.status, statusText: response.statusText, headers: headers,

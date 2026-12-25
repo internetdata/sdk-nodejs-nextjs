@@ -397,8 +397,14 @@ test('an onBlocked keeps the lookup header it set itself, and what else it wrote
         request: { headers: withHeader(req.headers, LOOKUP_HEADER, 'the app\'s own') },
     }));
     assert.equal(own.get(LOOKUP_HEADER), 'the app\'s own');
-    const forwarded = readLookup(await appSees((req, lookup) => guard.forward(req, lookup)));
+    const forward = (req, lookup) => guard.forward(req, lookup);
+    const forwarded = readLookup(await appSees(forward));
     assert.deepEqual([forwarded.ip, forwarded.blocked], [PUBLIC_IP, true]);
+    // A visitor can work out what the app would be sent, and sending it must not have it taken off.
+    const guessed = (await appSees(forward)).get(LOOKUP_HEADER);
+    const again = request({ [LOOKUP_HEADER]: guessed, 'x-kept': '1' });
+    const sent = new Headers(again.headers);
+    assert.equal(appHeaders(sent, await blockedProxy(forward)(again)).get(LOOKUP_HEADER), guessed);
 
     const response = await blockedProxy(() => {
         const next = NextResponse.next({ status: 200, headers: { 'x-seen': 'yes' } });
@@ -407,6 +413,16 @@ test('an onBlocked keeps the lookup header it set itself, and what else it wrote
     })(visit());
     assert.equal(response.headers.get('x-seen'), 'yes');
     assert.equal(response.cookies.get('seen')?.value, '1');
+});
+
+// Next reads an empty list of headers as none, and passes on every header the visitor sent.
+test('an onBlocked that lists the lookup header alone does not have the visitor\'s passed on', async () => {
+    const visit = request({ [LOOKUP_HEADER]: FORGED, 'x-kept': '1' });
+    const sent = new Headers(visit.headers);
+    const response = await blockedProxy((req) => NextResponse.next({
+        request: { headers: new Headers({ [LOOKUP_HEADER]: req.headers.get(LOOKUP_HEADER) ?? '' }) },
+    }))(visit);
+    assert.equal(readLookup(appHeaders(sent, response)), undefined);
 });
 
 // One response object may answer every request, so what one visitor sent must not be written into it.

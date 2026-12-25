@@ -193,7 +193,7 @@ If the address resolves to a private one, or to nothing at all, the proxy says s
 
 The answer travels to your app on `x-internetdata`, because a proxy runs in its own context and a request header is the only thing that crosses into it.
 
-`guard.forward`, which `createProxy` calls for you, deletes any copy of that header the visitor sent before it writes ours, for a skipped request too. `createProxy` also deletes it from a `NextResponse.next()` or a rewrite that your `onBlocked` answers with, where `readLookup` then answers `undefined`. Nothing deletes it on a route outside your `matcher`, or when a proxy of your own answers with a bare `NextResponse.next()` or a rewrite: there the visitor's own header reaches your app as they wrote it, and `readLookup` believes it. So keep every page that reads the answer inside the `matcher`, and build a response of your own on `guard.forward`:
+`guard.forward`, which `createProxy` calls for you, deletes any copy of that header the visitor sent before it writes ours, for a skipped request too. `createProxy` also deletes it before your `onBlocked` runs, and keeps it off a `NextResponse.next()` or a rewrite that handler answers with, where `readLookup` then answers `undefined`. Nothing deletes it on a route outside your `matcher`, or when a proxy of your own answers with a bare `NextResponse.next()` or a rewrite: there the visitor's own header reaches your app as they wrote it, and `readLookup` believes it. So keep every page that reads the answer inside the `matcher`, and build a response of your own on `guard.forward`:
 
 ```ts
 const response = guard.forward(request, lookup);
