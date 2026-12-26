@@ -141,7 +141,30 @@ export const proxy = createProxy({
 });
 ```
 
-A client claiming to be a crawler from an address its operator does not vouch for reads `spoofed`, so `blockCondition: { userAgent: { verdict: 'spoofed' } }` refuses a forged crawler. Any other agent, or none, is not sent, since its verdict could only be `not_bot`. One address is looked up with at most four crawler agents an hour: past those its lookup sends none, and a request passes as a crawler only where the answer's `bot.verified` is true. The lookup that a guard returns and `onBlocked` is given then has `agentWithheld: true`, as it does when a long agent names its crawler only past the 1,024 bytes the API reads, so a missing `userAgent` there isn't down to your plan. `readLookup` does not carry that member. It is off by default, and then no agent is sent and the cache keeps one answer per address rather than one per address and agent. A verdict needs a paid plan that includes it: a served answer without one is reported once under `onMissingField`.
+A client claiming to be a crawler from an address its operator does not vouch for reads `spoofed`, so `blockCondition: { userAgent: { verdict: 'spoofed' } }` refuses a forged crawler. Any other agent, or none, is not sent, since its verdict could only be `not_bot`. One address is looked up with at most four crawler agents an hour: past those its lookup sends none, and a request passes as a crawler only where the answer's `bot.verified` is true. It is off by default, and then no agent is sent and the cache keeps one answer per address rather than one per address and agent. A verdict needs a paid plan that includes it: a served answer without one is reported once under `onMissingField`.
+
+The lookup that a guard returns and `onBlocked` is given has `agentWithheld: true` where a crawler's agent was not sent: past those four, or because its name came after the 1,024 bytes the API reads. `readLookup` does not carry that member. No verdict comes back for such a request, so a missing `userAgent` there isn't down to your plan, and a rule on the verdict can't match it: a forged crawler that sends four made-up crawler agents first, or pads its agent so the name falls past the cut, gets past it. To refuse those too, keeping the addresses a bot's operator vouches for, use a guard in your own proxy:
+
+```ts
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { createGuard } from 'internetdata-next';
+
+const guard = createGuard({
+    apiKey: process.env.INTERNETDATA_API_KEY,
+    blockCondition: { userAgent: { verdict: 'spoofed' } },
+    allowBots: true,
+});
+
+export async function proxy(request: NextRequest) {
+    const lookup = await guard(request);
+    const unproven = lookup?.agentWithheld && lookup.result && !lookup.result.bot?.verified;
+    if (lookup?.blocked || unproven) {
+        return NextResponse.json({ error: 'access denied' }, { status: 403 });
+    }
+    return guard.forward(request, lookup);
+}
+```
 
 ## Doing other work in the same proxy
 
