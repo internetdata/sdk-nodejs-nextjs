@@ -148,11 +148,14 @@ test('the corpus is the one emitted for this repo', () => {
 // with a word of the answer or of the request.
 const FAILED = data.middleware.failedLookups;
 const VISITOR = '146.70.116.130';
+// A base URL of the client's own, so a line that repeats it shows.
+const BASE_URL_OF_CLIENT = 'https://lookup-host.test/v9';
 
 function failing(c) {
     return new InternetData({
         cache: false,
         retries: 0,
+        baseUrl: BASE_URL_OF_CLIENT,
         fetch: async () => new Response(JSON.stringify(c.body), {
             status: c.status, headers: { 'content-type': 'application/json', ...c.headers },
         }),
@@ -194,6 +197,12 @@ for (const c of FAILED.cases) {
             assert.ok(found[0].includes(failClosed ? 'refused' : 'let through'), found[0]);
             for (const text of [c.body.error, c.body.rc, VISITOR, 'visitor-marker']) {
                 assert.ok(text === undefined || !found[0].includes(text), `${found[0]} holds ${text}`);
+            }
+            // The one bad_request that is said: the API answers no address with a 404, so the base URL is wrong.
+            if (c.status === 404) {
+                assert.match(found[0], /\b404\b/, FAILED.why);
+                assert.match(found[0], /base URL/, FAILED.why);
+                assert.ok(!found[0].includes(new URL(BASE_URL_OF_CLIENT).host), `${found[0]} holds the base URL`);
             }
         }
     });
