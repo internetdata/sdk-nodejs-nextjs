@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.15 - 2026-12-26
+
+### Features
+
+- Require @internetdata/internetdata 3.9.0: a wrong base URL is logged, a place carries its region, and allowBots knows eight more crawlers ([`78b1102`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/78b1102d473bcae6547e35195c6f3b214f8d0f5d))
+
 ## 2.0.14 - 2026-12-25
 
 ### Fixes
