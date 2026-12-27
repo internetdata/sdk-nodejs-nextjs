@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.16 - 2026-12-27
+
+### Fixes
+
+- Require @internetdata/internetdata 3.9.1: cached answers expire on Cloudflare Workers, a throwing onWarn no longer stops the app, and allowBots knows four more crawlers ([`5958d17`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/5958d1713482350fac41a8820b2650aa388abb7e))
+
 ## 2.0.15 - 2026-12-26
 
 ### Features
