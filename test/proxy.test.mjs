@@ -743,3 +743,34 @@ test('allowBots sends only a crawler\'s User-Agent, at most four an address', as
         globalThis.fetch = realFetch;
     }
 });
+
+// The README's own proxy for a crawler whose agent was not sent, run as written but for its types and imports.
+// A paid plan serves `bot`, `{}` for an address that is no bot's, and a plan without it leaves the member out.
+test('the README\'s withheld-agent proxy refuses only where bot was served and is not verified', async () => {
+    const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+    const block = /```ts\n(import \{ NextResponse \}[^`]*agentWithheld[^`]*)```/.exec(readme)[1];
+    const code = block.replace(/^import .*\n/gm, '').replace('export async function', 'async function')
+        .replace(': NextRequest', '');
+    // A crawler's name past the cut, so the lookup goes without the agent.
+    const padded = `${'x'.repeat(1100)} Googlebot`;
+    const realFetch = globalThis.fetch;
+    const savedKey = process.env.INTERNETDATA_API_KEY;
+    process.env.INTERNETDATA_API_KEY = 'readme-key';
+    try {
+        for (const [body, status] of [[{ ...PAID, bot: {} }, 403], [{ ...PAID, bot: { verified: true } }, 200], [FREE, 200]]) {
+            globalThis.fetch = async () => new Response(JSON.stringify({ ...body, ip: PUBLIC_IP }), {
+                status: 200, headers: { 'content-type': 'application/json' },
+            });
+            const proxy = new Function('createGuard', 'NextResponse', `${code}\nreturn proxy;`)(createGuard, NextResponse);
+            const res = await proxy(request({ 'x-forwarded-for': PUBLIC_IP, 'user-agent': padded }));
+            assert.equal(res.status, status, JSON.stringify(body.bot));
+        }
+    } finally {
+        globalThis.fetch = realFetch;
+        if (savedKey === undefined) {
+            delete process.env.INTERNETDATA_API_KEY;
+        } else {
+            process.env.INTERNETDATA_API_KEY = savedKey;
+        }
+    }
+});
