@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import { NextRequest } from 'next/server.js';
 import { InternetData } from '@internetdata/internetdata';
 
-import { createProxy, headerIpSelector, readLookup } from '../dist/index.js';
+import { createProxy, headerIpSelector, readLookup, xffIpSelector } from '../dist/index.js';
 
 const data = JSON.parse(readFileSync(new URL('../testdata/testdata.json', import.meta.url), 'utf8'));
 
@@ -252,5 +252,61 @@ for (const agent of LONG.agents) {
         assert.equal(sent.length, LONG.expect.requests, LONG.why);
         assert.equal(Buffer.byteLength(sent[0]), agent.sentBytes, LONG.why);
         assert.ok(full.startsWith(sent[0]), LONG.why);
+    });
+}
+
+// A proxy may write the visitor's address with its port, and the default selector reads `X-Forwarded-For` as it
+// stands. The address handed to `onBlocked`, and the one forwarded to the app, are the address alone.
+const PORTED = data.middleware.forwardedPort;
+
+for (const [name, ipSelector] of [['the default', undefined], ['xffIpSelector()', xffIpSelector()]]) {
+    test(`corpus: a forwarded address with its port is checked without it, through ${name}`, async () => {
+        const visit = async (address, blockCondition) => {
+            const asked = [];
+            const warnings = [];
+            const client = new InternetData({
+                cache: false,
+                retries: 0,
+                fetch: async (input) => {
+                    const url = new URL(typeof input === 'string' ? input : input.url);
+                    asked.push(decodeURIComponent(url.pathname.slice(1)));
+                    const body = data.lookup.find((c) => c.name === 'free-answer').body;
+                    return new Response(JSON.stringify({ ...body, ip: asked.at(-1), is_vpn: true }), {
+                        status: 200, headers: { 'content-type': 'application/json' },
+                    });
+                },
+            });
+            let handed;
+            const proxy = createProxy({
+                client: client,
+                ipSelector: ipSelector,
+                blockCondition: blockCondition,
+                onBlocked: (request, lookup) => {
+                    handed = lookup.ip;
+                    return new Response(null, { status: 403 });
+                },
+                onWarn: (m) => warnings.push(m),
+            });
+            const res = await proxy(new NextRequest(new Request('https://example.test/', {
+                headers: { 'x-forwarded-for': address },
+            })));
+            const forwarded = readLookup(overriddenHeaders(res));
+            return { status: res.status, handed: handed, forwarded: forwarded, asked: asked, warnings: warnings };
+        };
+
+        for (const c of PORTED.cases) {
+            const refused = await visit(c.address, toIdiom(PORTED.condition));
+            assert.equal(refused.status, PORTED.expect.blocked ? 403 : 200, `${c.name}: ${PORTED.why}`);
+            assert.equal(refused.asked.length, PORTED.expect.requests, c.name);
+            assert.equal(refused.asked[0], c.asked, c.name);
+            assert.equal(refused.handed, c.asked, c.name);
+            // With nothing to block on, the request goes on and the app reads the record.
+            const passed = await visit(c.address, undefined);
+            assert.equal(passed.forwarded?.ip, c.asked, `${c.name}: forwarded to the app`);
+        }
+        const { asked, warnings } = await visit(PORTED.private.address, toIdiom(PORTED.condition));
+        assert.equal(asked.length, PORTED.private.requests, PORTED.why);
+        assert.equal(warnings.length, PORTED.private.warnings, warnings.join(' | '));
+        assert.ok(warnings[0].includes(`resolved the client address as ${PORTED.private.names}, which`), warnings[0]);
     });
 }
