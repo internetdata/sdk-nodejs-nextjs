@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.18 - 2026-12-29
+
+### Fixes
+
+- Require @internetdata/internetdata 3.10.1: an address written with its port is checked, an async skip is awaited, a base URL whose password would send the key elsewhere is refused, and allowBots knows three more crawlers ([`077757c`](https://github.com/internetdata/sdk-nodejs-nextjs/commit/077757c172c6c61f5403e791bfd8a776cf2a7e68))
+
 ## 2.0.17 - 2026-12-28
 
 ### Features
