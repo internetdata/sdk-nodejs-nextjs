@@ -774,3 +774,18 @@ test('the README\'s withheld-agent proxy refuses only where bot was served and i
         }
     }
 });
+
+// Plain JavaScript can pass an `async` ipSelector. What it resolves to is checked, and one that rejects fails the
+// request, so the app never runs for a visitor nobody looked up.
+test('an async ipSelector is waited for, and one that rejects fails the request', async () => {
+    const { client: client, asked: asked } = stubClient(PAID);
+    const visit = (ipSelector) => createProxy({
+        client: client, ipSelector: ipSelector, blockCondition: { isVpn: true },
+    })(request());
+    assert.equal((await visit(async () => PUBLIC_IP)).status, 403);
+    await assert.rejects(visit(async () => {
+        throw new Error('edge down');
+    }), /edge down/);
+    await assert.rejects(visit(() => Promise.reject(undefined)), Error);
+    assert.deepEqual(asked, [PUBLIC_IP]);
+});
